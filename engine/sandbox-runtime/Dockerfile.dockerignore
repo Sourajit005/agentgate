@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!engine/
+!engine/package.json
+!engine/sandbox-runtime/
+!engine/sandbox-runtime/runner.mjs
+!engine/sandbox-runtime/vitest.config.mjs
+!sandbox/
+!sandbox/package.json
+!frontend/
+!frontend/package.json
+!demo-fixtures/
+!demo-fixtures/package.json

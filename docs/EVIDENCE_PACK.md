@@ -1,0 +1,31 @@
+# AgentGate evidence pack
+
+Use UTC timestamps and stable entry IDs. Link to a commit, PR, CI run, or access-controlled artifact when one exists. Link rows by ID so a reviewer can trace a change from its originating prompt through review and verification. Record sanitized summaries. Keep raw target output, secrets, and private source out of this document.
+
+## Prompts
+
+| Prompt ID | UTC timestamp | Scope or sanitized prompt summary | Model or tool | Output or change reference |
+| --- | --- | --- | --- | --- |
+| P-ENGINE-001 | 2026-12-26 | Implement deterministic MCP auditing, patch proposals, REST endpoints, and sandboxed re-verification. | Codex | [Engine usage and scope](../engine/README.md) |
+
+## Model escalations
+
+Record when a task or decision moves to another model. Include why, the context shared in sanitized form, and the outcome.
+
+| Escalation ID | UTC timestamp | Prompt ID | Source → destination model | Reason and sanitized context | Approval or decision reference | Outcome |
+| --- | --- | --- | --- | --- | --- | --- |
+
+## Pull requests and reviews
+
+| Review ID | UTC timestamp | PR link | Commit SHA | Review or comment link | Decision and follow-up | Related prompt or test IDs |
+| --- | --- | --- | --- | --- | --- | --- |
+
+## Test and verification runs
+
+Record pass, fail, error, or skipped. For unit runs, include the number of tests executed. A discovery run with zero tests does not count as functional verification.
+
+| Run ID | UTC timestamp | Revision or CI run link | Workspace and environment | Command or check | Result and counts | Evidence or blocker |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-ENGINE-001 | 2026-12-26 10:29 UTC | Local working tree | Engine, Node.js 24 | `npm test -w @agentgate/engine` | Pass, 12 of 12 | Vitest contract, analyzer, patch, sandbox configuration, and API tests for P-ENGINE-001. |
+| T-ENGINE-002 | 2026-12-26 10:29 UTC | Local working tree | Engine, Node.js 24 | Build, lint, and typecheck | Pass, all three commands | Commands documented in [engine guidance](../engine/AGENTS.md). |
+| T-ENGINE-003 | 2026-12-26 10:30 UTC | Local working tree | Docker Desktop, Linux runner image | `node engine/scripts/demo-smoke.mjs` | Pass | MCP initialization and tool listing passed. Schema and mock credential regressions each failed on the original snapshot and passed on the patched snapshot. |

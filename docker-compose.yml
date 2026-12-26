@@ -1,0 +1,21 @@
+name: agentgate
+
+services:
+  target:
+    # Supply a locally available, reviewed image. Compose never pulls or builds it.
+    image: ${AGENTGATE_TARGET_IMAGE:-agentgate/notes-mcp:local}
+    pull_policy: never
+    profiles: [audit]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    user: '65532:65532'
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    stdin_open: true
+    tty: false
+    healthcheck:
+      disable: true
