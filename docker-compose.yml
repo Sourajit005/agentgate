@@ -17,5 +17,8 @@ services:
     pids_limit: 64
     stdin_open: true
     tty: false
+    tmpfs:
+      - /workspace:rw,nosuid,nodev,noexec,size=4m,uid=65532,gid=65532,mode=0700
+      - /fixture-scratch:rw,nosuid,nodev,noexec,size=4m,uid=65532,gid=65532,mode=0700
     healthcheck:
       disable: true

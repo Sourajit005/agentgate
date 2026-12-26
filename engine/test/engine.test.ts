@@ -37,7 +37,7 @@ function finding(snapshot: Snapshot, rule: string, path?: string) {
 }
 
 test('fixture finds the five categories in stable order with precise source anchors', async () => {
-  const paths = ['mcp.json', 'server.mjs'];
+  const paths = ['mcp.json', 'config.mts', 'policy.mts', 'server.mjs', 'server.mts'];
   const data = await Promise.all(paths.map(async (path) => [path, await readFile(new URL(path, demo), 'utf8')] as const));
   const normal = analyze(snapshotFrom(new Map(data))).hits.map(({ finding }) => finding);
   const reversed = analyze(snapshotFrom(new Map(data.reverse()))).hits.map(({ finding }) => finding);
@@ -46,9 +46,9 @@ test('fixture finds the five categories in stable order with precise source anch
     'filesystem-allowlist', 'tool-input-schema', 'hardcoded-credential', 'tool-capabilities', 'untrusted-output',
   ]));
   expect(normal.find(({ ruleId }) => ruleId === 'hardcoded-credential')).toMatchObject({
-    owaspAgenticId: 'ASI03', location: { file: 'server.mjs', line: 4, column: 19 },
+    owaspAgenticId: 'ASI03', location: { file: 'config.mts', line: 2, column: 27 },
   });
-  expect(JSON.stringify(normal)).not.toContain('mock_agentgate_secret_placeholder');
+  expect(JSON.stringify(normal)).not.toContain('DEMO_API_KEY_12345');
 });
 
 test('parses imported JS APIs and bounds Zod object schemas without importing the target', () => {

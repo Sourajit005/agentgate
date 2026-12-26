@@ -1,0 +1,10 @@
+**
+!notes-mcp/
+!notes-mcp/server.mjs
+!notes-mcp/server.mts
+!notes-mcp/config.mts
+!notes-mcp/policy.mts
+!notes-mcp/package.json
+!patched-notes-mcp/
+!patched-notes-mcp/config.mts
+!patched-notes-mcp/policy.mts

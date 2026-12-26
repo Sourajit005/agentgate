@@ -6,3 +6,5 @@
 - Write deterministic checks using benign inputs and expected policy outcomes. Unit tests may exercise the runner's own configuration and transcript handling with fakes. Target execution and runtime integration checks require an authorized Docker environment with all controls active.
 
 From the repository root, run `npm run build -w @agentgate/sandbox`, `npm run lint -w @agentgate/sandbox`, `npm run typecheck -w @agentgate/sandbox`, and `npm test -w @agentgate/sandbox` as relevant. Run `docker compose --profile audit config -q` to validate the baseline container configuration without launching a target.
+
+Run `npm run test:integration -w @agentgate/sandbox` for baseline and patched validation in Docker. Use the explicit CI dry-run documented in `README.md` only when Docker is absent. Its simulated results do not count as compliance evidence.
