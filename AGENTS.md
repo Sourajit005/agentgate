@@ -12,7 +12,7 @@ AgentGate is a defensive MCP server compliance auditor and remediation tool. Thi
 | `demo-fixtures/` | Synthetic `notes-mcp` target for the one-click 90-second demo. |
 | `docs/` | Versioned report contracts in `SPEC.md` and traceability tables in `EVIDENCE_PACK.md`. |
 
-The engine includes the auditor, patch generator, API, and a reference Docker runner. See `engine/README.md` for API and image setup. The dashboard and dedicated sandbox workspace remain scaffolds.
+The engine includes the auditor, patch generator, API, and a reference Docker runner. See `engine/README.md` for API setup and `sandbox/README.md` for the standalone notes compliance runner. The dashboard remains a scaffold.
 
 ## Workspace commands
 

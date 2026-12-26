@@ -6,3 +6,5 @@
 - Do not add package lifecycle hooks, external service dependencies for the fixture runtime, real data, or offensive payloads.
 
 From the repository root, run `npm run build -w @agentgate/demo-fixtures`, `npm run lint -w @agentgate/demo-fixtures`, `npm run typecheck -w @agentgate/demo-fixtures`, and `npm test -w @agentgate/demo-fixtures` as relevant. The build compiles trusted workspace input without launching the target. Keep the unit suite limited to source inspection and other host-safe checks.
+
+Use the notes images through the sandbox runner and keep the outside-workspace test limited to the named synthetic canary. Keep the patched overlay in `patched-notes-mcp/` so the engine's baseline source scan does not include it.

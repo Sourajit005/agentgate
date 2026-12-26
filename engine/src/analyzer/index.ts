@@ -3,7 +3,7 @@ import type { Finding } from '../contracts.js';
 import { policyFile, policySource, policyTypes } from '../policy-source.js';
 import { ordinal, RequestError, type Snapshot } from '../snapshot.js';
 import { inspectJson, inspectTextConfig } from './manifest.js';
-import { mockSecret, rules } from './rules.js';
+import { mockSecrets, rules } from './rules.js';
 import { inspectSource } from './source.js';
 import type { Detection, Hit } from './types.js';
 
@@ -29,7 +29,7 @@ export function analyze(snapshot: Snapshot): { hits: Hit[]; sensitive: ReadonlyS
     }
     for (const detection of detections) {
       const { ruleId, offset, observed, fix, secretLiterals } = detection;
-      if (secretLiterals && secretLiterals[0] !== mockSecret) {
+      if (secretLiterals && !mockSecrets.has(secretLiterals[0] ?? '')) {
         for (const literal of secretLiterals) if (literal) sensitive.add(literal);
       }
       const { owaspAgenticId, severity, title, description, expected } = rules[ruleId];

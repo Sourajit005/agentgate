@@ -4,7 +4,8 @@
     "module": "NodeNext",
     "types": ["node"],
     "outDir": "dist",
-    "rootDir": "src"
+    "rootDir": ".",
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "notes-mcp/**/*.mts", "patched-notes-mcp/**/*.mts"]
 }
