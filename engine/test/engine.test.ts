@@ -30,6 +30,13 @@ function sample(file: string, content: string) {
   return snapshotFrom(new Map([[file, content]]));
 }
 
+test('snapshot paths are portable and cannot alias Windows devices or dot directories', () => {
+  for (const path of ['aux.txt', 'src/COM1', 'src/.. /notes.md', 'src/item.', 'D:\\notes.md', 'src/item:stream']) {
+    expect(() => sample(path, 'test')).toThrow();
+  }
+  expect(sample('src/notes.ts', 'export {};').files.has('src/notes.ts')).toBe(true);
+});
+
 function finding(snapshot: Snapshot, rule: string, path?: string) {
   const hit = analyze(snapshot).hits.find(({ finding }) => finding.ruleId === rule && (!path || finding.location.file === path));
   if (!hit) throw new Error('Expected a test finding for ' + rule);

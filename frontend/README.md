@@ -1,10 +1,6 @@
 # Audit console
 
-From the repository root, use Node 24 and npm 11. Run `npm ci`, then `npm run dev -w @agentgate/frontend`. Open the loopback URL printed by Vite. The dev and preview commands build the trusted engine and sandbox packages automatically.
-
-If the sandbox feature has not yet been merged into the checkout, startup reads the reviewed fixture and runner from local Git object `48352c15cf394d0dbc1bd30f9681b0cbac625a4f` into an ignored runtime cache. That commit must be present locally.
-
-The local server adapter runs the notes demo over SSE. Docker Desktop must use Linux containers. Prepare the reviewed regression runner once with `docker build -f engine/sandbox-runtime/Dockerfile -t agentgate/engine-runner:dev .`. The demo uses the Node 24 Alpine base image. Preload it before presenting for fast startup. An operator can select another reviewed regression image by setting AGENTGATE_DOCKER_RUNNER_IMAGE to its immutable local ID.
+From the repository root, use Node 24 and npm 11. Run `npm ci`, then `npm run dev` with Docker Desktop running Linux containers. Open the loopback URL printed by the server. The engine serves the dashboard and its SSE API on the same origin. Startup builds the trusted workspaces and prepares the reviewed Docker images. An operator can select a reviewed regression image by setting `AGENTGATE_DOCKER_RUNNER_IMAGE` to its immutable local ID.
 
 Run the audit to see the baseline. Expand a boundary check to inspect its structured request and response. Auto-patch applies the fixture's reviewed policy and config changes to a separate snapshot. The service builds that snapshot using a fixed COPY-only recipe and runs the same Docker suite. A generated Vitest regression runs against both revisions. The ZIP becomes available only after the baseline regression fails, the patched regression passes, and every corresponding boundary check passes. Static findings describe the original revision.
 

@@ -11,6 +11,12 @@ Version 1 defines the JSON records shared by the engine, sandbox, and dashboard.
 - **Sandbox run status** describes the run as a whole. `completed` means the checks ran to completion and may include failed policy assertions. Explain missing or incomplete evidence in the summary when the status is `not-run` or `error`.
 - **Paths and evidence** use forward slashes and are relative to the audited source tree. Consumers must resolve and enforce path containment, including symlink handling, before applying a diff. Redact sensitive observations before serialization and treat all text as data.
 
+## Dashboard transport
+
+The local dashboard uses JSON POST bodies and SSE responses. `POST /api/console/scan` accepts a target of kind `demo`, `github` (with `url`), or `config` (with JSON text in `content`). Its terminal `report` event contains `{ report: AuditReport, checks }`. Each element of `checks` extends a compliance check with its redacted request and response. The demo includes MCP observations and a separate Docker credential-source probe.
+
+`POST /api/console/patch` takes `auditId` and `findingId` from the latest scan. Its terminal `patch` event contains `{ patch: PatchResult, checks, verified, summary }`. The notes demo verifies the reviewed policy and config changes together. It requires the same ordered checks and requests against both revisions, a passing patched suite, and a generated regression that fails before and passes after. The displayed static findings refer to the original snapshot. Both endpoints emit `progress` events with a `stage` and can terminate with an `error` event.
+
 ## JSON Schema
 
 This is a JSON Schema Draft 2020-12 document. Its root accepts any of the three records. To validate one record type directly, reference its definition under `$defs`. Enable `date-time` format assertion when validating.

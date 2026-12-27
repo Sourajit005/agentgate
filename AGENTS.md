@@ -12,7 +12,7 @@ AgentGate is a defensive MCP server compliance auditor and remediation tool. Thi
 | `demo-fixtures/` | Synthetic `notes-mcp` target for the one-click 90-second demo. |
 | `docs/` | Versioned report contracts in `SPEC.md` and traceability tables in `EVIDENCE_PACK.md`. |
 
-The engine includes the auditor, patch generator, API, and a reference Docker runner. See `engine/README.md` for API setup and `sandbox/README.md` for the standalone notes compliance runner. The dashboard remains a scaffold.
+The engine serves the dashboard API and delegates runtime checks to the notes compliance runner and the regression runner. See `README.md` for integrated startup, `engine/README.md` for API setup, and `sandbox/README.md` for standalone checks.
 
 ## Workspace commands
 
@@ -25,7 +25,8 @@ Use Node.js 24 and npm 11. Run commands from the repository root. Commit the roo
 | `npm run lint` | Run ESLint across all workspaces. |
 | `npm run typecheck` | Run TypeScript checks across all workspaces. |
 | `npm test` | Run workspace unit tests. The engine uses Vitest. |
-| `npm run dev -w @agentgate/frontend` | Start the local Vite server. |
+| `npm run dev` | Start the dashboard and engine together with the local Docker runners. |
+| `npm run verify:demo` | Verify the integrated scan-to-patch demo over HTTP and real Docker. |
 | `docker compose --profile audit config -q` | Validate the container configuration without starting Docker containers. |
 
 Append `-w <package-name>` to build, lint, typecheck, or test commands to scope them to a workspace. The engine unit suite validates the documented JSON contracts. Add unit suites as behavior is implemented and record the number of tests when reporting a run.

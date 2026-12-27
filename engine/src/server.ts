@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { basename, delimiter, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import express, { type ErrorRequestHandler } from 'express';
+import { consoleApi } from '../http/console.mjs';
 import { z } from 'zod';
 import { analyze } from './analyzer/index.js';
 import { ruleSetVersion, schemaVersion, type AuditReport, type Verification } from './contracts.js';
@@ -44,6 +45,7 @@ export function createApp(options: AppOptions = {}) {
   const audits = new Map<string, { report: AuditReport; directory: string; expires: number }>();
   let active = false;
   app.disable('x-powered-by');
+  app.use(consoleApi(fileURLToPath(new URL('../../', import.meta.url)), sandbox));
   app.use(express.json({ limit: '16kb' }));
   // The standalone engine binds to loopback. Refuse cross-origin browser requests
   // by default; deployments can put an authenticated same-origin proxy in front of it.

@@ -4,14 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm --prefix .. run dev",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "preview": "vite preview",
-    "predev": "npm run build -w @agentgate/engine && node scripts/prepare-runtime.mjs",
-    "prepreview": "npm run predev"
+    "preview": "npm --prefix .. run dev -- --preview"
   },
   "dependencies": {
     "fflate": "^0.8.2",

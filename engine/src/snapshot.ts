@@ -12,6 +12,7 @@ const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 export class RequestError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
+    this.name = 'RequestError';
   }
 }
 
@@ -32,7 +33,9 @@ export function contains(root: string, target: string): boolean {
 export function safePath(path: string): boolean {
   return path.split('/').every((segment) =>
     segment !== '' && segment !== '.' && segment !== '..' &&
-    !/[\\:]/u.test(segment) && ![...segment].some((char) => char.charCodeAt(0) < 32) &&
+    !/[\\:<>"|?*]/u.test(segment) && !/[. ]$/.test(segment) &&
+    !/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(segment) &&
+    ![...segment].some((char) => char.charCodeAt(0) < 32) &&
     !ignored.has(segment.toLowerCase()));
 }
 

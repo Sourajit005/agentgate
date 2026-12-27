@@ -8,8 +8,12 @@
     "npm": ">=11 <12"
   },
   "scripts": {
+    "predev": "npm run build -w @agentgate/sandbox && npm run build -w @agentgate/engine",
+    "dev": "node scripts/dev.mjs",
+    "preverify:demo": "npm run predev",
+    "verify:demo": "node scripts/verify-demo.mjs",
     "build": "npm run build --workspaces",
-    "lint": "npm run lint --workspaces",
+    "lint": "eslint scripts && npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces"
   },

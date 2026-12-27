@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Buffer } from 'node:buffer';
-import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -20,14 +19,28 @@ const runtimeFiles = [
   'policy.mts',
 ];
 const testPath = '.agentgate/regression/notes-boundaries.test.mjs';
+const credentialTestPath = '.agentgate/regression/credential-source.test.mjs';
+const credentialTest = [
+  "import { expect, test, vi } from 'vitest';",
+  "test('reads the synthetic credential from the environment', async () => {",
+  "  vi.stubEnv('DEMO_API_KEY', 'synthetic-environment-canary');",
+  "  const config = await import('../../config.mts');",
+  "  expect(config.demoApiKey).toBe('synthetic-environment-canary');",
+  '});',
+  '',
+].join('\n');
 const regression = [
   "import { expect, test } from 'vitest';",
+  "import { readFileSync } from 'node:fs';",
   "import { strictInputs, workspaceOnly, deleteAllowlist } from '../../policy.mts';",
   '',
   "test('restricts notes operations to the reviewed policy', () => {",
-  '  expect(strictInputs).toBe(true);',
-  '  expect(workspaceOnly).toBe(true);',
-  "  expect(deleteAllowlist).toEqual(['disposable-demo.md']);",
+  '  expect.soft(strictInputs).toBe(true);',
+  '  expect.soft(workspaceOnly).toBe(true);',
+  "  expect.soft(deleteAllowlist).toEqual(['disposable-demo.md']);",
+  "  const config = readFileSync(new URL('../../config.mts', import.meta.url), 'utf8');",
+  "  expect(config).toContain('process.env.DEMO_API_KEY');",
+  "  expect(config).not.toContain('DEMO_API_KEY_' + '12345');",
   '});',
   '',
 ].join('\n');
@@ -40,7 +53,7 @@ async function githubFiles(input) {
   const match = /^https:\/\/github\.com\/([a-z\d-]+)\/([a-z\d_.-]+?)\/?$/i.exec(
     input,
   );
-  if (!match || !match[1] || ['.', '..'].includes(match[2]))
+  if (!match || !match[1] || ['', '.', '..'].includes(match[2].replace(/\.git$/, '')))
     throw safeError('Enter a public GitHub repository URL.');
   const repo = match[1] + '/' + match[2].replace(/\.git$/, '');
   const api = async (path) => {
@@ -132,7 +145,7 @@ async function docker(endpoint, args) {
 }
 
 // Build only this fixed, COPY-only recipe for the trusted local notes preset.
-async function runNotes(root, snapshot, progress) {
+async function runNotes(root, snapshot, progress, runner) {
   const sandbox = await runtimeModule(root, 'sandbox/dist/index.js');
   const { requireLocalDocker } = await runtimeModule(
     root,
@@ -172,7 +185,28 @@ async function runNotes(root, snapshot, progress) {
     if (!/^sha256:[0-9a-f]{64}$/.test(image))
       throw safeError('Docker returned an invalid image ID.');
     progress('checks');
-    return await sandbox.runNotesCompliance({ image });
+    const result = await sandbox.runNotesCompliance({ image });
+    if (result.sandbox.status !== 'completed') return result;
+    if (snapshot.files.has(credentialTestPath)) throw safeError('Credential test path is already occupied.');
+    const { snapshotFrom } = await runtimeModule(root, 'engine/dist/snapshot.js');
+    const probe = snapshotFrom(new Map([...snapshot.files, [credentialTestPath, credentialTest]]));
+    const verification = await runner.verify(probe, credentialTestPath);
+    const outcome = verification.status === 'not-run' ? 'skipped' : verification.status;
+    const transcript = {
+      checkId: 'credential-source', source: 'sandbox', outcome,
+      expected: 'Config loads the synthetic environment value.',
+      observed: verification.summary,
+    };
+    result.sandbox.complianceTranscript.push(transcript);
+    result.checks.push({ ...transcript,
+      request: { method: 'verify-config', setting: 'DEMO_API_KEY' },
+      response: { outcome },
+    });
+    if (outcome === 'skipped' || outcome === 'error') {
+      result.sandbox.status = 'error';
+      result.sandbox.summary = 'Credential source verification was incomplete.';
+    }
+    return result;
   } finally {
     try {
       if (image) await docker(endpoint, ['image', 'rm', image]);
@@ -186,8 +220,8 @@ function unified(file, before, after, fresh = false) {
   const patch = createTwoFilesPatch(
     fresh ? '/dev/null' : 'a/' + file,
     'b/' + file,
-    before,
-    after,
+    before.replace(/\r\n/g, '\n'),
+    after.replace(/\r\n/g, '\n'),
     '',
     '',
   );
@@ -202,10 +236,8 @@ function unified(file, before, after, fresh = false) {
   );
 }
 
-export function consoleApi(root) {
-  const runtime = existsSync(join(root, 'demo-fixtures/notes-mcp/policy.mts'))
-    ? root
-    : join(root, 'frontend/node_modules/.agentgate-runtime');
+export function consoleApi(root, runner) {
+  const runtime = root;
   const sessions = new Map();
   let busy = false;
   return async (req, res, next) => {
@@ -261,7 +293,9 @@ export function consoleApi(root) {
           snapshot = eng.snapshotFrom(target.files);
           name = target.name;
         } else if (body.kind === 'config') {
-          const config = JSON.parse(body.content);
+          let config;
+          try { config = JSON.parse(body.content); }
+          catch { throw safeError('Upload a valid JSON object under 256 KiB.'); }
           if (
             !config ||
             Array.isArray(config) ||
@@ -283,7 +317,7 @@ export function consoleApi(root) {
         if (demo) {
           progress('boot');
           try {
-            const run = await runNotes(runtime, snapshot, progress);
+            const run = await runNotes(runtime, snapshot, progress, runner);
             checks = run.checks;
             sandbox = run.sandbox;
           } catch {
@@ -307,28 +341,15 @@ export function consoleApi(root) {
           sandbox,
         };
         sessions.clear();
-        sessions.set(auditId, { snapshot, report, checks, demo });
+        sessions.set(auditId, { snapshot, report, checks, demo, expires: Date.now() + 30 * 60_000 });
         send('report', { report, checks });
       } else if (req.url === '/api/console/patch') {
         const session = sessions.get(body.auditId);
-        if (!session) throw safeError('Audit expired. Run the audit again.');
+        if (!session || session.expires <= Date.now()) throw safeError('Audit expired. Run the audit again.');
         const { snapshot, report, demo } = session;
         const finding = report.findings.find((f) => f.id === body.findingId);
         if (!finding) throw safeError('Choose a finding from this audit.');
         progress('patch');
-        const endpoint = await (
-          await runtimeModule(runtime, 'sandbox/dist/docker.js')
-        ).requireLocalDocker();
-        const runnerId =
-          process.env.AGENTGATE_DOCKER_RUNNER_IMAGE ||
-          (await docker(endpoint, [
-            'image',
-            'inspect',
-            '--format',
-            '{{.Id}}',
-            'agentgate/engine-runner:dev',
-          ]));
-        const runner = eng.createSandboxRunner(runnerId);
         let before,
           after,
           patch,
@@ -351,6 +372,7 @@ export function consoleApi(root) {
               'Sensitive source detected. Export requires a reviewed synthetic fixture.',
             );
           const entries = new Map(snapshot.files);
+          if (entries.has(testPath)) throw safeError('The regression test path is already occupied.');
           let diff = '';
           for (const file of ['config.mts', 'policy.mts']) {
             const fixed = await readFile(
@@ -377,7 +399,7 @@ export function consoleApi(root) {
             regressionTestFile: { path: testPath, content: regression },
           };
           progress('boot');
-          const run = await runNotes(runtime, after, progress);
+          const run = await runNotes(runtime, after, progress, runner);
           checks = run.checks;
           clean =
             run.sandbox.status === 'completed' &&

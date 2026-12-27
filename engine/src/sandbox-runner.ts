@@ -80,6 +80,17 @@ async function localEndpoint(): Promise<string> {
   return endpoint;
 }
 
+async function removeSandbox(name: string, endpoint: string): Promise<void> {
+  try {
+    await docker(['rm', '--force', name], '', 5_000, 16_384, endpoint);
+  } catch {
+    // --rm may already have removed the container before cleanup started.
+    const remaining = await docker(['ps', '--all', '--filter', 'name=^/' + name + '$',
+      '--format', '{{.ID}}'], '', 5_000, 16_384, endpoint);
+    if (remaining.trim()) throw new Error('Sandbox cleanup failed.');
+  }
+}
+
 export function createSandboxRunner(image: string | undefined): SandboxRunner {
   const configured = typeof image === 'string' && /^sha256:[0-9a-f]{64}$/.test(image);
   const unavailable = 'No reviewed local Docker runner image is configured.';
@@ -97,7 +108,7 @@ export function createSandboxRunner(image: string | undefined): SandboxRunner {
       const volumes = JSON.parse(await docker(
         ['image', 'inspect', '--format', '{{json .Config.Volumes}}', image], '', 5_000, 4_096, endpoint,
       )) as unknown;
-      if (volumes !== null && (typeof volumes !== 'object' || Object.keys(volumes).length > 0)) {
+      if (volumes !== null && (typeof volumes !== 'object' || Array.isArray(volumes) || Object.keys(volumes).length > 0)) {
         throw new Error('Image declares volumes.');
       }
       const input = JSON.stringify({ phase, testFile, files: [...snapshot.files] });
@@ -115,8 +126,11 @@ export function createSandboxRunner(image: string | undefined): SandboxRunner {
       }));
     } finally {
       // Names are assigned by the engine. Cleanup never uses an operator or target string.
-      if (launched && endpoint) await docker(['rm', '--force', name], '', 5_000, 16_384, endpoint).catch(() => undefined);
-      busy = false;
+      try {
+        if (launched && endpoint) await removeSandbox(name, endpoint);
+      } finally {
+        busy = false;
+      }
     }
   }
 
