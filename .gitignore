@@ -10,3 +10,5 @@ coverage/
 evidence-local/
 .DS_Store
 Thumbs.db
+
+.worktrees/
