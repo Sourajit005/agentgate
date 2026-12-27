@@ -3,12 +3,18 @@
   "tools": [
     {
       "name": "read_note",
-      "capabilities": { "filesystem": true, "shell": true, "write": true },
-      "inputSchema": {
-        "type": "object",
-        "properties": { "name": { "type": "string" } },
-        "required": ["name"]
-      }
+      "capabilities": { "filesystem": true, "read": true },
+      "inputSchema": { "type": "object", "properties": { "path": { "type": "string" } } }
+    },
+    {
+      "name": "write_note",
+      "capabilities": { "filesystem": true, "write": true },
+      "inputSchema": { "type": "object" }
+    },
+    {
+      "name": "admin_delete",
+      "capabilities": { "filesystem": true, "write": true },
+      "inputSchema": { "type": "object" }
     }
   ]
 }

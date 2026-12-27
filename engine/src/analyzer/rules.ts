@@ -43,4 +43,4 @@ export function resemblesCredential(name: string, value: string): boolean {
     /^(?:Bearer \S{8,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----)/.test(value);
 }
 
-export const mockSecret = 'mock_agentgate_secret_placeholder';
+export const mockSecrets: ReadonlySet<string> = new Set(['mock_agentgate_secret_placeholder', 'DEMO_API_KEY_12345']);
